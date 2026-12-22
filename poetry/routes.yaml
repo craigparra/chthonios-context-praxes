@@ -1,0 +1,54 @@
+# The poetry praxis's tasks. A review or revision links the earlier results as refs.
+---
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: poetry-draft
+spec:
+  dcterms:
+    description:
+      value: "Write a new poem to a brief: its subject, and any form, length or occasion."
+      language: en
+  agent:
+    task: poetry-draft
+    takes: [text]
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-poetry-draft }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: writer-in-residence }
+    profile: routine
+    emit: result
+---
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: poetry-review
+spec:
+  dcterms:
+    description:
+      value: "Review a drafted poem and give the poet an editor's notes. Link the draft's result; add any concerns as text."
+      language: en
+  agent:
+    task: poetry-review
+    takes: [refs, text?]
+    refKinds: [iac.chthonios.org/v1/Event]
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-poetry-review }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: editor }
+    profile: routine
+    emit: result
+---
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: poetry-revise
+spec:
+  dcterms:
+    description:
+      value: "Revise a poem from an editor's review. Link the draft's result and the review's result; add any wishes as text."
+      language: en
+  agent:
+    task: poetry-revise
+    takes: [refs, text?]
+    refKinds: [iac.chthonios.org/v1/Event]
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-poetry-revise }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: writer-in-residence }
+    profile: routine
+    emit: result

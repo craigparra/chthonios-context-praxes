@@ -1,0 +1,20 @@
+# The poetry praxis: a writer-in-residence drafts and revises poems, and an editor reviews them.
+apiVersion: agent.chthonios.org/v1
+kind: Praxis
+metadata:
+  name: poetry
+spec:
+  dcterms:
+    description:
+      value: A writer-in-residence who drafts and revises poems, and an editor who reviews them.
+      language: en
+  agent:
+    version: 0.1.0
+    uses:
+      - PersonaProfile/writer-in-residence
+      - PersonaProfile/editor
+      - Skill/task-poetry-draft
+      - Skill/task-poetry-review
+      - Skill/task-poetry-revise
+      - Skill/fiction-writing-poetry
+      - Skill/give-feedback
