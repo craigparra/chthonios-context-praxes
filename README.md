@@ -42,4 +42,5 @@ searches them for each praxis's words, in the repositories beside this one or in
 ```
 
 It takes task, persona and task skill names from each praxis's folder, and the other words from
-[`boundaries.txt`](boundaries.txt), which also holds each allowed hit with its reason. It exits 1 on any other hit.
+[`boundaries.txt`](boundaries.txt), which also holds each allowed hit with its reason. An allowance covers only the
+words it matches. It exits 1 on any other hit, and 2 if it can't run. `python3 -I tools/test_check_boundaries.py` tests it.

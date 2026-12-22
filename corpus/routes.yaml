@@ -15,7 +15,7 @@ spec:
     takes: [refs]
     refKinds: [eval.chthonios.org/v1/Corpus]
     tool: corpus_work
-    args: '{"namespace": "context.refs.0.namespace"}'
+    args: '{"namespace": "context.refs.0.namespace", "corpus": "context.refs.0.name"}'
     emit: requests
 ---
 # Judges whether one claim says what its passage says, and stores the Verdict. The ref is the source member, with the claim as its part.

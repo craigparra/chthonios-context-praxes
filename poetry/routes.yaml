@@ -28,7 +28,7 @@ spec:
       language: en
   agent:
     task: poetry-review
-    takes: [refs, text?]
+    takes: [refs, "text?"]
     refKinds: [iac.chthonios.org/v1/Event]
     skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-poetry-review }
     persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: editor }
@@ -46,7 +46,7 @@ spec:
       language: en
   agent:
     task: poetry-revise
-    takes: [refs, text?]
+    takes: [refs, "text?"]
     refKinds: [iac.chthonios.org/v1/Event]
     skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-poetry-revise }
     persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: writer-in-residence }

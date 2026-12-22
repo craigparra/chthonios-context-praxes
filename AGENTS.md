@@ -8,7 +8,7 @@ routes say, so a praxis is added by installing it, with nothing to build or rest
 |---|---|
 | `<praxis>/` | One praxis: `praxis.yaml`, `routes.yaml`, an optional `rules.yaml`, and its own `personas/` and `skills/` |
 | `shared/skills/` | Skills more than one praxis uses |
-| `tools/` | `publish.sh`, which publishes a praxis's kit items |
+| `tools/` | `publish.sh`, which publishes a praxis's kit items, and the test of `check-boundaries.sh` |
 | `check-boundaries.sh`, `boundaries.txt` | The check that the machinery holds no praxis's words. Run it after a change to a praxis or the machinery |
 
 ## Rules
@@ -20,6 +20,7 @@ routes say, so a praxis is added by installing it, with nothing to build or rest
 - **A skill shared by two praxes moves to `shared/skills/`.** Skills carry no praxis label.
 - **Only a person releases.** `tools/publish.sh` publishes and prints each version. Releasing is a separate decision,
   made with `chth-ctx kit release`. On the demo stack (`http://127.0.0.1:18080/iac`) an agent may release.
+- **A tool route takes only the refs its `args` read.** `context.refs.0.name` reads one, so a request with two is refused.
 - **Install with the toolkit:** `chth-ctx praxis install <praxis> [--dry-run]`. It refuses while an item is unreleased.
 - **Craig's own Chthonios on port 8080 is read-only.**
 

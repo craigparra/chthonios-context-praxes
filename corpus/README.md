@@ -21,6 +21,10 @@ refuses and names them. Delete them first: the routes `check-corpus`, `check-cla
 `ledger-field` and `evidence-check` in `context-requests`, and the rule set `check-completion` and rule session
 `agent-checks` in `agent`.
 
+`open_work` shows a check from before this praxis as running for good, because its answer is named
+`result-<check>-summary`. To close it, write an Event `result-<check>-final` with the same `spec` and the labels
+`part-of: <check>` and `step: final`.
+
 ## Try it
 
 [`demo/ledger.yaml`](demo/ledger.yaml) holds two Statements for `ledger-field` and `evidence-check`. The second claims
