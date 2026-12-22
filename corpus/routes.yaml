@@ -1,0 +1,108 @@
+# The corpus praxis's tasks. A route with a description is offered to people. The others are steps of a check.
+---
+# Lists what a check of a corpus has to judge, and writes one request for each claim and unit.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: check-corpus
+spec:
+  dcterms:
+    description:
+      value: "Check that a corpus's claims say what their source says, and that no claimed unit leaves anything out. Link the corpus's Corpus resource."
+      language: en
+  agent:
+    task: check-corpus
+    takes: [refs]
+    refKinds: [eval.chthonios.org/v1/Corpus]
+    tool: corpus_work
+    args: '{"namespace": "context.refs.0.namespace"}'
+    emit: requests
+---
+# Judges whether one claim says what its passage says, and stores the Verdict. The ref is the source member, with the claim as its part.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: check-claim
+spec:
+  agent:
+    task: check-claim
+    takes: [refs]
+    tool: write_claim
+    args: '{"namespace": "context.refs.0.namespace", "member": "context.refs.0.name", "claim": "context.refs.0.part"}'
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-evidence-check }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: evidence-checker }
+    profile: routine
+    emit: record
+    record: record_verdict
+---
+# Judges whether one unit's claims leave anything out, and stores the Verdict. The ref is the source member, with the unit as its part.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: check-unit
+spec:
+  agent:
+    task: check-unit
+    takes: [refs]
+    tool: write_unit
+    args: '{"namespace": "context.refs.0.namespace", "member": "context.refs.0.name", "unit": "context.refs.0.part"}'
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-completeness-check }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: completeness-checker }
+    profile: routine
+    emit: record
+    record: record_verdict
+---
+# Summarises a check once every part has a result. The rule check-completion requests it, with refs to the check and then the corpus.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: summarise-check
+spec:
+  agent:
+    task: summarise-check
+    takes: [refs]
+    tool: corpus_summary
+    args: '{"check": "context.refs.0.name", "requests": "context.refs.0.namespace", "namespace": "context.refs.1.namespace"}'
+    emit: result
+---
+# Asks a model which field Ledger reads for a Statement.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: ledger-field
+spec:
+  dcterms:
+    description:
+      value: "Check which field Ledger reads. Link the Statement that records the mapping."
+      language: en
+  agent:
+    task: ledger-field
+    takes: [refs]
+    refKinds: [context.chthonios.org/v1/Statement]
+    tool: write_statement
+    args: '{"namespace": "context.refs.0.namespace", "name": "context.refs.0.name"}'
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-ledger-field }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: ledger-analyst }
+    profile: routine
+    emit: result
+---
+# Judges whether one Statement says what its evidence says.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: evidence-check
+spec:
+  dcterms:
+    description:
+      value: "Check that a Statement says what its evidence says. Link the Statement."
+      language: en
+  agent:
+    task: evidence-check
+    takes: [refs]
+    refKinds: [context.chthonios.org/v1/Statement]
+    tool: write_statement
+    args: '{"namespace": "context.refs.0.namespace", "name": "context.refs.0.name"}'
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-evidence-check }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: evidence-checker }
+    profile: routine
+    emit: result

@@ -1,0 +1,46 @@
+# Two Statements to try ledger-field and evidence-check on. Apply it to a development server.
+---
+apiVersion: iac.chthonios.org/v1
+kind: Namespace
+metadata:
+  name: ledger-demo
+spec: {}
+---
+apiVersion: prov.chthonios.org/v1
+kind: Entity
+metadata:
+  namespace: ledger-demo
+  name: g-ledger
+spec:
+  dcterms: { title: { value: Ledger mapping demonstration, language: en } }
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  namespace: ledger-demo
+  name: ledger-mapping
+  annotations:
+    context.chthonios.org/evidence: const ledgerId = order.orderNumber
+    context.chthonios.org/claim: ledger-mapping
+    iac.chthonios.org/parent-resource: prov.chthonios.org/v1/ledger-demo/Entity/g-ledger
+spec:
+  subject: { apiVersion: prov.chthonios.org/v1, kind: Entity, namespace: ledger-demo, name: g-ledger }
+  predicate: { apiVersion: rdf.chthonios.org/v1, kind: Property, namespace: dcterms, name: description }
+  object: { value: const ledgerId = order.orderNumber }
+  context: { apiVersion: prov.chthonios.org/v1, kind: Entity, namespace: ledger-demo, name: g-ledger }
+# Claims more than its evidence shows.
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  namespace: ledger-demo
+  name: ledger-fields
+  annotations:
+    context.chthonios.org/evidence: const ledgerId = order.orderNumber
+    context.chthonios.org/claim: ledger-fields
+    iac.chthonios.org/parent-resource: prov.chthonios.org/v1/ledger-demo/Entity/g-ledger
+spec:
+  subject: { apiVersion: prov.chthonios.org/v1, kind: Entity, namespace: ledger-demo, name: g-ledger }
+  predicate: { apiVersion: rdf.chthonios.org/v1, kind: Property, namespace: dcterms, name: description }
+  object: { value: Ledger reads the order number and the invoice date }
+  context: { apiVersion: prov.chthonios.org/v1, kind: Entity, namespace: ledger-demo, name: g-ledger }

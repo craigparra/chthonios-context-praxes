@@ -1,0 +1,19 @@
+# The corpus praxis: checks that a corpus's claims are faithful to their source and leave nothing out.
+apiVersion: agent.chthonios.org/v1
+kind: Praxis
+metadata:
+  name: corpus
+spec:
+  dcterms:
+    description:
+      value: Checkers who judge whether a corpus's claims say what their source says, and leave nothing out.
+      language: en
+  agent:
+    version: 0.1.0
+    uses:
+      - PersonaProfile/evidence-checker
+      - PersonaProfile/completeness-checker
+      - PersonaProfile/ledger-analyst
+      - Skill/task-evidence-check
+      - Skill/task-completeness-check
+      - Skill/task-ledger-field

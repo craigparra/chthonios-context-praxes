@@ -6,6 +6,7 @@ secretary.
 | Praxis | Tasks |
 |---|---|
 | [`poetry`](poetry/) | `poetry-draft`, `poetry-review` and `poetry-revise`: a writer-in-residence drafts and revises poems, and an editor reviews them |
+| [`corpus`](corpus/) | `check-corpus`, `evidence-check` and `ledger-field`: checkers judge whether claims say what their source says, and leave nothing out |
 
 `shared/skills/` holds skills that more than one praxis may use: `fiction-writing-poetry` and `give-feedback`.
 
@@ -28,3 +29,15 @@ You need the toolkit, `@chthonios/context-agents`, with a profile for the Chthon
    ```
 
 `chth-ctx praxis status poetry` shows what it uses and whether each item is released.
+
+## Check the boundaries
+
+The agent server, the toolkit's request tools and the pack's `agent` vocabulary know no praxis. `check-boundaries.sh`
+searches them for each praxis's words, in the repositories beside this one or in the folder you give it.
+
+```sh
+./check-boundaries.sh [folder]
+```
+
+It takes task, persona and task skill names from each praxis's folder, and the other words from
+[`boundaries.txt`](boundaries.txt), which also holds each allowed hit with its reason. It exits 1 on any other hit.

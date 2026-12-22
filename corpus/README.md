@@ -1,0 +1,35 @@
+# The corpus praxis
+
+Checks that a corpus's claims say what their source says, and that they leave nothing out.
+
+| Task | Takes | Does |
+|---|---|---|
+| `check-corpus` | The corpus's `Corpus` | Checks every claim and claimed unit that has no current `Verdict`, stores a `Verdict` for each, and answers with a summary |
+| `evidence-check` | A `Statement` | Judges whether it says what its evidence says |
+| `ledger-field` | A `Statement` | Finds the order field Ledger reads. An example |
+
+A check of a corpus splits into one `check-claim` or `check-unit` request for each claim and unit. Each makes three model
+calls. When all have a result, the rule `check-completion` asks for `summarise-check`, whose answer is the check's.
+
+The kit tools `corpus_work`, `write_claim`, `write_unit`, `write_statement`, `record_verdict` and `corpus_summary` come
+with the toolkit. They read the corpus and write claims out in code, so a model never retells what it judges.
+
+## Before you install it
+
+A server that ran the checks before this praxis has the same routes and rule without a `praxis` label. The install
+refuses and names them. Delete them first: the routes `check-corpus`, `check-claim`, `check-unit`, `summarise-check`,
+`ledger-field` and `evidence-check` in `context-requests`, and the rule set `check-completion` and rule session
+`agent-checks` in `agent`.
+
+## Try it
+
+[`demo/ledger.yaml`](demo/ledger.yaml) holds two Statements for `ledger-field` and `evidence-check`. The second claims
+more than its evidence shows.
+
+Test the rule on a development server that has the praxis. It refuses port 8080.
+
+```sh
+python3 -I corpus/test/check-completion.py --server http://127.0.0.1:18080/iac
+```
+
+The scripts that measure the judges are in `chthonios-context-agents-server/measure/`.
