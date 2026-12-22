@@ -20,6 +20,8 @@ You need the toolkit, `@chthonios/context-agents`, with a profile for the Chthon
    tools/publish.sh poetry --profile demo
    ```
 
+   To publish a change to an item, set `REVISE=1`.
+
 2. Release each version you have checked: `chth-ctx kit release <version> --reason "<why>"`.
 3. Install it. Try `--dry-run` first.
 
