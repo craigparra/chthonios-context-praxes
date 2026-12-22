@@ -1,0 +1,859 @@
+# The check of a corpus as two flows. A flow is a program written as a graph: each Node is a function with a strict
+# input and output, and each Edge is a rule that says when to go on. The text fields are in the flow language, which
+# only the flow service reads. Where an edge leaves and arrives is said by the Statements, each with its Flow as
+# context. Check them with tools/flow_resources.py and `flow check`, in chthonios-context-flow-server.
+---
+# What happens to one item of a check: a claim is judged one way and a unit another.
+apiVersion: flow.chthonios.org/v1
+kind: Flow
+metadata:
+  name: check-item
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    start:
+      apiVersion: flow.chthonios.org/v1
+      kind: Node
+      name: route-item
+    types: |-
+      type Item = | Claim { id: Text } | Unit { id: Text }
+      type Verdict = | Passed | Failed | Unsure
+---
+# Sends a claim one way and a unit the other. The agent server does this when it matches a request to its route.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: route-item
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: function
+    in: Item
+    out: '| Claim { id: Text } | Unit { id: Text }'
+    transform: in
+    ensures: out == in
+---
+# A model judges whether one claim says what its passage says, and a Verdict is stored.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: check-claim
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: effect
+    in: '{ id: Text }'
+    out: '| Judged { verdict: Verdict } | Failed { reason: Text }'
+    ends:
+    - Judged
+    - Failed
+    examples:
+    - in:
+        id: claim-1
+      out:
+        tag: Judged
+        value:
+          verdict:
+            tag: Passed
+    - in:
+        id: claim-2
+      out:
+        tag: Judged
+        value:
+          verdict:
+            tag: Failed
+    - in:
+        id: claim-3
+      out:
+        tag: Failed
+        value:
+          reason: the model didn't answer
+---
+# A model judges whether one unit's claims leave anything out, and a Verdict is stored.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: check-unit
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: effect
+    in: '{ id: Text }'
+    out: '| Judged { verdict: Verdict } | Failed { reason: Text }'
+    ends:
+    - Judged
+    - Failed
+    examples:
+    - in:
+        id: unit-1
+      out:
+        tag: Judged
+        value:
+          verdict:
+            tag: Passed
+    - in:
+        id: unit-2
+      out:
+        tag: Judged
+        value:
+          verdict:
+            tag: Unsure
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: to-claim
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Claim
+    bind: out
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: to-unit
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Unit
+    bind: out
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: check-item-to-claim-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: check-item
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: to-claim
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: route-item
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: check-item-to-claim-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: check-item
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: to-claim
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-claim
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: check-item-to-unit-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: check-item
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: to-unit
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: route-item
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: check-item-to-unit-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: check-item
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: to-unit
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-unit
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: check-item-check-claim-implemented-by
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: check-item
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-claim
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: implementedBy
+  object:
+    apiVersion: agent.chthonios.org/v1
+    kind: AgentRoute
+    namespace: context-requests
+    name: check-claim
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: check-item-check-unit-implemented-by
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: check-item
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-unit
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: implementedBy
+  object:
+    apiVersion: agent.chthonios.org/v1
+    kind: AgentRoute
+    namespace: context-requests
+    name: check-unit
+---
+# The check of a corpus: list what to judge, judge each item, and summarise once every item has a result.
+apiVersion: flow.chthonios.org/v1
+kind: Flow
+metadata:
+  name: corpus-check
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    start:
+      apiVersion: flow.chthonios.org/v1
+      kind: Node
+      name: check-corpus
+    types: |-
+      type Item = | Claim { id: Text } | Unit { id: Text }
+      type Verdict = | Passed | Failed | Unsure
+      type ItemResult = | Judged { verdict: Verdict } | Failed { reason: Text }
+---
+# Lists the claims and units a check has to judge.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: check-corpus
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: effect
+    in: '{ corpus: Text }'
+    out: '| Listed { check: Text, items: List Item } | Failed { reason: Text }'
+    examples:
+    - in:
+        corpus: handbook
+      out:
+        tag: Listed
+        value:
+          check: c1
+          items:
+          - tag: Claim
+            value:
+              id: claim-1
+          - tag: Unit
+            value:
+              id: unit-1
+    - in:
+        corpus: empty
+      out:
+        tag: Listed
+        value:
+          check: c2
+          items: []
+    - in:
+        corpus: missing
+      out:
+        tag: Failed
+        value:
+          reason: no such corpus
+---
+# Where the items' runs meet. It waits until every item has a result, then asks for the summary.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: check-completion
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: function
+    gathers:
+      apiVersion: flow.chthonios.org/v1
+      kind: Edge
+      name: split
+    in: '{ from: { check: Text, items: List Item }, results: List ItemResult? }'
+    out: '| Summarise { name: Text }'
+    transform: |-
+      if any(in.results, r => r == none) then Wait
+      else Summarise { name: in.from.check ++ "-final" }
+---
+# Summarises the check once every part has a result.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: summarise-check
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: effect
+    in: '{ name: Text }'
+    out: '| Summary { passed: Int, failed: Int } | Failed { reason: Text }'
+    examples:
+    - in:
+        name: c1-final
+      out:
+        tag: Summary
+        value:
+          passed: 2
+          failed: 0
+    - in:
+        name: c2-final
+      out:
+        tag: Summary
+        value:
+          passed: 0
+          failed: 0
+---
+# The Secretary shows the summary to the person.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: report
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: handoff
+    in: '{ passed: Int, failed: Int }'
+---
+# The Secretary tells the person the check could not be made, and why.
+apiVersion: flow.chthonios.org/v1
+kind: Node
+metadata:
+  name: report-failure
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    kind: handoff
+    in: '{ reason: Text }'
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: split
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Listed
+    each: out.items
+    via:
+      apiVersion: flow.chthonios.org/v1
+      kind: Flow
+      name: check-item
+    bind: it
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: listing-failed
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Failed
+    bind: out
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: summarise
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Summarise
+    bind: out
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: summarised
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Summary
+    guard: 0 < out.passed + out.failed
+    bind: out
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: nothing-checked
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Summary
+    guard: out.passed + out.failed <= 0
+    bind: '{ reason: "nothing was checked" }'
+---
+apiVersion: flow.chthonios.org/v1
+kind: Edge
+metadata:
+  name: summary-failed
+  labels:
+    praxis: corpus
+spec:
+  flow:
+    case: Failed
+    bind: out
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-split-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: split
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-corpus
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-split-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: split
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-completion
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-listing-failed-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: listing-failed
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-corpus
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-listing-failed-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: listing-failed
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: report-failure
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summarise-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: summarise
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-completion
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summarise-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: summarise
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: summarise-check
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summarised-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: summarised
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: summarise-check
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summarised-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: summarised
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: report
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-nothing-checked-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: nothing-checked
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: summarise-check
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-nothing-checked-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: nothing-checked
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: report-failure
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summary-failed-from
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: summary-failed
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: from
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: summarise-check
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summary-failed-to
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Edge
+    name: summary-failed
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: to
+  object:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: report-failure
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-check-corpus-implemented-by
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-corpus
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: implementedBy
+  object:
+    apiVersion: agent.chthonios.org/v1
+    kind: AgentRoute
+    namespace: context-requests
+    name: check-corpus
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-check-completion-implemented-by
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: check-completion
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: implementedBy
+  object:
+    apiVersion: iac.chthonios.org/v1
+    kind: RuleSet
+    namespace: agent
+    name: check-completion
+---
+apiVersion: context.chthonios.org/v1
+kind: Statement
+metadata:
+  name: corpus-check-summarise-check-implemented-by
+  labels:
+    praxis: corpus
+spec:
+  context:
+    apiVersion: flow.chthonios.org/v1
+    kind: Flow
+    name: corpus-check
+  subject:
+    apiVersion: flow.chthonios.org/v1
+    kind: Node
+    name: summarise-check
+  predicate:
+    apiVersion: owl.chthonios.org/v1
+    kind: ObjectProperty
+    namespace: flow
+    name: implementedBy
+  object:
+    apiVersion: agent.chthonios.org/v1
+    kind: AgentRoute
+    namespace: context-requests
+    name: summarise-check

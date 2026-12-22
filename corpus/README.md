@@ -14,6 +14,21 @@ calls. When all have a result, the rule `check-completion` asks for `summarise-c
 The kit tools `corpus_work`, `write_claim`, `write_unit`, `write_statement`, `record_verdict` and `corpus_summary` come
 with the toolkit. They read the corpus and write claims out in code, so a model never retells what it judges.
 
+## The check as a flow
+
+[`flows.yaml`](flows.yaml) describes the check as two flows. `corpus-check` lists what to judge, runs `check-item` for
+each claim and unit, gathers the results at `check-completion`, and hands the summary to a person. `check-item` is
+what happens to one item. Each node says what it takes and gives, and names the route or rule that implements it.
+
+The flow service checks that the two flows hold together. From `chthonios-context-flow-server`:
+
+```sh
+.venv/bin/python -I tools/flow_resources.py --file ../chthonios-context-praxes/corpus/flows.yaml > /tmp/corpus-flows.json
+docker run --rm -v /tmp:/work chthonios/context-flow-server:local check /work/corpus-flows.json
+```
+
+Both flows are `open`: the structure is right, and three obligations are neither proved nor refuted yet.
+
 ## Before you install it
 
 A server that ran the checks before this praxis has the same routes and rule without a `praxis` label. The install
