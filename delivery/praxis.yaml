@@ -1,0 +1,12 @@
+# The delivery praxis: a flow's package goes to its own branch of a git repository. No model is called.
+apiVersion: agent.chthonios.org/v1
+kind: Praxis
+metadata:
+  name: delivery
+spec:
+  dcterms:
+    description:
+      value: Puts the package a flow and its binding emit on the binding's own branch of the delivery repository.
+      language: en
+  agent:
+    version: 0.1.0

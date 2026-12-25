@@ -1,0 +1,21 @@
+# The delivery praxis's task. The route has no skill, so no model is called: the toolkit's tool does the work.
+---
+# Emits the binding's package, commits it on the branch flow/<namespace>/<binding> and pushes. The ref is the Binding.
+# The agent server's environment says where it pushes. An emit checks the flow's proofs first, so the tool has 7 minutes.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: deliver-flow
+spec:
+  dcterms:
+    description:
+      value: "Deliver a flow's package to its own branch in the delivery repository. Link the flow's Binding."
+      language: en
+  agent:
+    task: deliver-flow
+    takes: [refs]
+    refKinds: [flow-bind.chthonios.org/v1/Binding]
+    tool: deliver_flow
+    args: '{"namespace": "context.refs.0.namespace", "binding": "context.refs.0.name"}'
+    emit: result
+    timeout: 420
