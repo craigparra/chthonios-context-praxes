@@ -1,0 +1,178 @@
+# Checks the completion rule in bodies/rules.yaml on a live Chthonios server: the request to choose is created once every
+# candidate has a result, and only then. Install the bodies praxis on the server first. No model is called: nothing answers
+# in its namespace. The corpus praxis's test also covers a long list and a lost follow-up, which the two rules share.
+#   python3 -I bodies/test/check-completion.py --server http://127.0.0.1:18080/iac
+# It writes Events in the namespace body-completion-test, and deletes them at the end.
+# It prints PASS or FAIL for each case and exits 1 if any fails.
+
+import argparse, concurrent.futures, json, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+
+CORE = "iac.chthonios.org/v1"
+NS = "body-completion-test"
+CTX = "context.chthonios.org/"
+
+p = argparse.ArgumentParser()
+p.add_argument("--server", required=True, help="The Chthonios server's base URL, such as http://127.0.0.1:18080/iac")
+base = p.parse_args().server.rstrip("/")
+if urllib.parse.urlparse(base).port == 8080:
+    sys.exit("refusing port 8080: run this against a development server")
+
+
+def call(method, path, body=None, content_type="application/json"):
+    data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
+    req = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            text = r.read()
+            return r.status, (json.loads(text) if text else None)
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
+def get(name):
+    status, body = call("GET", f"/namespaces/{NS}/Event/{name}?apiVersion={CORE}")
+    return body if status == 200 else None
+
+
+written = []
+
+
+def event(name, reason, context, labels=None, annotations=None):
+    status, _ = call("POST", "/resources", {
+        "apiVersion": CORE, "kind": "Event",
+        "metadata": {"namespace": NS, "name": name, "labels": labels, "annotations": annotations},
+        "spec": {"type": "Normal" if reason != "TaskFailed" else "Warning", "reason": reason,
+                 "time": int(time.time() * 1000), "note": "body-completion test", "context": context},
+    })
+    written.append(name)
+    if status >= 300:
+        sys.exit(f"could not write Event {name}: HTTP {status}")
+
+
+BINDING = {"apiVersion": "flow-bind.chthonios.org/v1", "kind": "Binding", "namespace": "demo-flows", "name": "demo", "part": "a-node?count=2"}
+
+
+def request(check, task="write-bodies"):
+    event(check, "TaskRequested", {"task": task, "refs": [BINDING]},
+          annotations={CTX + "protocol": "1", CTX + "process": "task", CTX + "transition": "requested",
+                       CTX + "participants": ["tester"]})
+
+
+def record(check, items):
+    event(f"result-{check}", "TaskCompleted", {"items": items}, labels={"request": check})
+
+
+def item_result(check, item, reason="TaskCompleted"):
+    event(f"result-{item}", reason, {}, labels={"request": item, "part-of": check})
+
+
+def wait_for(names, seconds=15):
+    """Polls once a second until every name exists or time runs out. Returns {name: Event or None}."""
+    found = {name: None for name in names}
+    end = time.time() + seconds
+    while time.time() < end:
+        for name in [n for n, e in found.items() if e is None]:
+            found[name] = get(name)
+        if all(found.values()):
+            break
+        time.sleep(1)
+    return found
+
+
+failures = 0
+
+
+def report(ok, label):
+    global failures
+    failures += not ok
+    print(("PASS" if ok else "FAIL") + ": " + label)
+
+
+def fresh():
+    return f"request-{uuid.uuid4()}"
+
+
+def expected(check):
+    return {
+        "labels": {"part-of": check, "step": "final"},
+        "annotations": {CTX + "protocol": "1", CTX + "process": "task", CTX + "transition": "requested",
+                        CTX + "participants": ["tester"]},
+        "spec": {"type": "Normal", "reason": "TaskRequested", "note": f"Choose a body for {check}",
+                 "context": {"task": "choose-body",
+                             "refs": [{"apiVersion": CORE, "kind": "Event", "namespace": NS, "name": check}, BINDING]}},
+    }
+
+
+def matches(found, check):
+    want = expected(check)
+    annotations = {k: v for k, v in (found["metadata"].get("annotations") or {}).items() if k.startswith(CTX)}
+    spec = {k: found["spec"].get(k) for k in want["spec"]}
+    problems = []
+    if found["metadata"].get("labels") != want["labels"]: problems.append(f"labels {found['metadata'].get('labels')}")
+    if annotations != want["annotations"]: problems.append(f"annotations {annotations}")
+    if spec != want["spec"]: problems.append(f"spec {spec}")
+    if abs(int(found["spec"].get("time") or 0) - time.time() * 1000) > 120000: problems.append("time is not now")
+    return problems
+
+
+try:
+    call("POST", "/resources", {"apiVersion": CORE, "kind": "Namespace", "metadata": {"name": NS}})
+    status, rule = call("GET", f"/namespaces/agent/RuleSet/body-completion?apiVersion={CORE}")
+    if status != 200 or (rule["metadata"].get("labels") or {}).get("praxis") != "bodies":
+        sys.exit("the bodies praxis isn't installed on this server")
+
+    # 1. The record first, then both item results at once.
+    c1, items1 = fresh(), [fresh(), fresh()]
+    request(c1); record(c1, items1)
+    burst = [threading.Thread(target=item_result, args=(c1, items1[0])),
+             threading.Thread(target=item_result, args=(c1, items1[1], "TaskFailed"))]
+    for t in burst: t.start()
+    for t in burst: t.join()
+    # 2. Both item results, then the record.
+    c2, items2 = fresh(), [fresh(), fresh()]
+    request(c2); item_result(c2, items2[0]); item_result(c2, items2[1]); record(c2, items2)
+    # 3. No candidates.
+    c3 = fresh()
+    request(c3); record(c3, [])
+    # 4. One of two items finished.
+    c4, items4 = fresh(), [fresh(), fresh()]
+    request(c4); record(c4, items4); item_result(c4, items4[0])
+    # 5a. A result for a check that has no record.
+    c5 = fresh()
+    item_result(c5, fresh())
+    # 8. Another praxis's request that split.
+    c8, items8 = fresh(), [fresh()]
+    request(c8, "mark-set"); record(c8, items8); item_result(c8, items8[0])
+
+    summaries = wait_for([f"{c}-final" for c in (c1, c2, c3)])
+    found = summaries[f"{c1}-final"]
+    problems = matches(found, c1) if found else ["no choice"]
+    report(not problems, f"1. record first, results in one burst: the choice matches the contract {problems or ''}")
+    report(bool(summaries[f"{c2}-final"]), "2. results first, record last: the choice exists")
+    report(bool(summaries[f"{c3}-final"]), "3. no candidates: the choice exists")
+
+    # 5b. The choice's own result must not start another choice.
+    event(f"result-{c1}-final", "TaskCompleted", {"summary": {}}, labels={"request": f"{c1}-final", "part-of": c1, "step": "final"})
+    time.sleep(5)
+    report(get(f"{c4}-final") is None, "4. one of two items finished: no choice yet")
+    report(get(f"{c5}-final") is None, "5. a result whose check has no record: no choice")
+    report(get(f"{c1}-final-final") is None, "5. the choice's own result: no second choice")
+    status, listed = call("GET", f"/namespaces/{NS}/Event?apiVersion={CORE}&limit=500")
+    names = [e["metadata"]["name"] for e in (listed or {}).get("spec", {}).get("items", [])]
+    report(status == 200 and [n for n in names if n.startswith(f"{c1}-final")] == [f"{c1}-final"],
+           "1. exactly one choice request for the check")
+
+    report(get(f"{c8}-final") is None, "8. another praxis's split request: no follow-up")
+finally:
+    for check in [v for k, v in list(globals().items()) if k in ("c1", "c2", "c3", "c4", "c5", "c6", "c8")]:
+        written.append(f"{check}-final")
+    # Deletes run four at a time; the Chthonios server refuses some under load, so those are retried one by one.
+    def delete(name):
+        return name, call("DELETE", f"/namespaces/{NS}/Event/{name}?apiVersion={CORE}")[0]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        failed = [n for n, st in pool.map(delete, set(written)) if st >= 300 and st != 404]
+    left = [n for n in failed if delete(n)[1] not in (200, 204, 404)]
+    if left:
+        print(f"could not delete {len(left)} test Events in {NS}, such as {left[0]}")
+
+sys.exit(1 if failures else 0)

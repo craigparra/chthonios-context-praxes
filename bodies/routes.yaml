@@ -1,0 +1,54 @@
+# The bodies praxis's tasks. A route with a description is offered to people. The others are steps of one request.
+---
+# Asks for a node's body: one write-body request for each candidate. The ref is the Binding, with the node as its part.
+# An emit checks the flow's proofs first, so the tool has 7 minutes.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: write-bodies
+spec:
+  dcterms:
+    description:
+      value: "Have a flow's node written: several candidates, and the best that its examples accept goes on the binding's branch. Link the flow's Binding, with the node as the part, such as check-claim or check-claim?count=5. Add ?replace to write again a body that is there. The text may say what the body must do, if its Examples don't."
+      language: en
+  agent:
+    task: write-bodies
+    takes: [refs, "text?"]
+    refKinds: [flow-bind.chthonios.org/v1/Binding]
+    tool: body_requests
+    args: '{"namespace": "context.refs.0.namespace", "binding": "context.refs.0.name", "part": "context.refs.0.part", "text": "context.text"}'
+    emit: requests
+    timeout: 420
+---
+# Writes one candidate. The model is told what body_brief writes out, and answers with the file.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: write-body
+spec:
+  agent:
+    task: write-body
+    takes: [refs, "text?"]
+    refKinds: [flow-bind.chthonios.org/v1/Binding]
+    tool: body_brief
+    args: '{"namespace": "context.refs.0.namespace", "binding": "context.refs.0.name", "part": "context.refs.0.part", "text": "context.text"}'
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-write-body }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: body-writer }
+    profile: routine
+    emit: result
+    timeout: 420
+---
+# Judges the candidates and takes the best. The rule body-completion requests it, with refs to the request and then the
+# Binding. No model is called. It runs each body's tests, examples and breaks, so the tool has an hour.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: choose-body
+spec:
+  agent:
+    task: choose-body
+    takes: [refs]
+    tool: choose_body
+    args: '{"request": "context.refs.0.name", "requests": "context.refs.0.namespace", "namespace": "context.refs.1.namespace", "binding": "context.refs.1.name", "part": "context.refs.1.part"}'
+    emit: result
+    timeout: 3600

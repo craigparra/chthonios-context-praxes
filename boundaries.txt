@@ -4,6 +4,7 @@
 # allow <path> | <regular expression> | <reason>       covers only what it matches. Another praxis word on the line is a hit
 word poetry poems?|poets?|poetry|verses?|stanzas?
 word corpus corpus|corpora|claims?|ledgers?|verdicts?|omissions?|faithful(ness)?|completeness
+word bodies candidates?|bod(y|ies)[- ](writers?|brief)
 
 # A task skill may declare any verdicts and runs, in any praxis. The Verdict kind isn't meant.
 allow chthonios-context-agents-server/src/live/tasks.ts | verdict | a judging task's declared verdicts are general

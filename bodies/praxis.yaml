@@ -1,0 +1,15 @@
+# The bodies praxis: a model writes the body of a flow's node, several times over, and the package's own judge takes the best.
+apiVersion: agent.chthonios.org/v1
+kind: Praxis
+metadata:
+  name: bodies
+spec:
+  dcterms:
+    description:
+      value: Writers of the bodies a flow's package leaves open. Each body is judged by the package's own examples, and the best goes on the binding's branch.
+      language: en
+  agent:
+    version: 0.1.0
+    uses:
+      - PersonaProfile/body-writer
+      - Skill/task-write-body

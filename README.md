@@ -7,6 +7,7 @@ secretary.
 |---|---|
 | [`poetry`](poetry/) | `poetry-draft`, `poetry-review` and `poetry-revise`: a writer-in-residence drafts and revises poems, and an editor reviews them |
 | [`corpus`](corpus/) | `check-corpus`, `evidence-check` and `ledger-field`: checkers judge whether claims say what their source says, and leave nothing out |
+| [`bodies`](bodies/) | `write-bodies`: a model writes a flow node's body several times over, the package's own judge tries each, and the best goes on the binding's branch. The agent server needs [the language's tools](../chthonios-context-agents-server/docs/container.md#judge-bodies-here) and the delivery repository |
 | [`delivery`](delivery/) | `deliver-flow`: puts the package a flow and its binding emit on the binding's own branch of a git repository. It has no skill and calls no model, so there is nothing to publish or release: install it. The agent server's environment names the repository |
 
 `shared/skills/` holds skills that more than one praxis may use: `fiction-writing-poetry` and `give-feedback`.
