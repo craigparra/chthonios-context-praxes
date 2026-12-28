@@ -1,4 +1,4 @@
-# The corpus praxis's tasks. A route with a description is offered to people. The others are steps of a check.
+# The corpus praxis's tasks. A route with a description is offered to people. The others are steps of a check or an update.
 ---
 # Lists what a check of a corpus has to judge, and writes one request for each claim and unit.
 apiVersion: agent.chthonios.org/v1
@@ -64,6 +64,73 @@ spec:
     tool: corpus_summary
     args: '{"check": "context.refs.0.name", "requests": "context.refs.0.namespace", "namespace": "context.refs.1.namespace"}'
     emit: result
+---
+# Lists the changed passages of a new version of a source, and writes one request for each. The ref is the source member,
+# with the uploaded file's name as its part. The tool first finishes an earlier update that stopped part way, so it has as
+# long as finish-update.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: update-corpus
+spec:
+  dcterms:
+    description:
+      value: "Take a new version of a source into its corpus, then check the corpus and report on it. The command chth-ctx corpus update uploads the file and asks for this. To ask by hand, link the source member, with the uploaded file's name as the part."
+      language: en
+  agent:
+    task: update-corpus
+    takes: [refs]
+    tool: update_work
+    args: '{"namespace": "context.refs.0.namespace", "member": "context.refs.0.name", "part": "context.refs.0.part"}'
+    emit: requests
+    timeout: 600
+---
+# Turns one run of changed passages into claims. The ref is the source member, with the passages as its part. The answer
+# is kept in the result, with the brief it was made from. Code reads it when the update is finished, and stores nothing before.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: ingest-passages
+spec:
+  agent:
+    task: ingest-passages
+    takes: [refs]
+    tool: passage_brief
+    args: '{"namespace": "context.refs.0.namespace", "member": "context.refs.0.name", "part": "context.refs.0.part"}'
+    skill: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: Skill, name: task-ingest-passages }
+    persona: { apiVersion: kit.chthonios.org/v1, namespace: context-kit, kind: PersonaProfile, name: passage-ingester }
+    profile: routine
+    emit: result
+    timeout: 300
+---
+# Stores the new version once every passage has a result, and asks for a check. The rule check-completion requests it, with
+# refs to the update and then the source member. It stores all of it, so it has 10 minutes. It can run again safely.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: finish-update
+spec:
+  agent:
+    task: finish-update
+    takes: [refs]
+    tool: finish_update
+    args: '{"request": "context.refs.0.name", "requests": "context.refs.0.namespace", "namespace": "context.refs.1.namespace", "member": "context.refs.1.name", "part": "context.refs.1.part"}'
+    emit: result
+    timeout: 600
+---
+# Reports on the corpus after a check. The rule check-completion requests it, with refs to the check and then the corpus.
+apiVersion: agent.chthonios.org/v1
+kind: AgentRoute
+metadata:
+  name: report-corpus
+spec:
+  agent:
+    task: report-corpus
+    takes: [refs]
+    tool: corpus_report
+    args: '{"namespace": "context.refs.1.namespace"}'
+    emit: result
+    timeout: 420
 ---
 # Asks a model which field Ledger reads for a Statement.
 apiVersion: agent.chthonios.org/v1

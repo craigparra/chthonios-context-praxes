@@ -59,7 +59,7 @@ The Chthonios repositories are pre-release and move together. Changes break thin
 | Praxis | Does | Also needs |
 |--------|------|------------|
 | [`poetry`](poetry/) | Writes a poem, reviews it as an editor and revises it | |
-| [`corpus`](corpus/README.md) | Checks that a corpus's claims say what their source says, and leave nothing out | A corpus [ingested with the toolkit](https://github.com/craigparra/chthonios-context-agents/blob/main/docs/context-graph.md) |
+| [`corpus`](corpus/README.md) | Checks that a corpus's claims say what their source says, and leave nothing out. Takes a new version of a source into its corpus | A corpus [ingested with the toolkit](https://github.com/craigparra/chthonios-context-agents/blob/main/docs/context-graph.md) |
 | [`delivery`](delivery/) | Puts the code generated from a flow on its own branch of a git repository. It calls no model | The flow service and a git repository |
 | [`bodies`](bodies/) | Has a model write the code for a step that a flow leaves open. Examples judge several versions, and the best goes on the branch | The flow service, a git repository and the judge's tools |
 

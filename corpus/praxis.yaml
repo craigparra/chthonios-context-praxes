@@ -1,4 +1,5 @@
-# The corpus praxis: checks that a corpus's claims are faithful to their source and leave nothing out.
+# The corpus praxis: checks that a corpus's claims are faithful to their source and leave nothing out, and takes a new
+# version of a source into its corpus.
 apiVersion: agent.chthonios.org/v1
 kind: Praxis
 metadata:
@@ -6,14 +7,16 @@ metadata:
 spec:
   dcterms:
     description:
-      value: Checkers who judge whether a corpus's claims say what their source says, and leave nothing out.
+      value: Checkers who judge whether a corpus's claims say what their source says, and leave nothing out, and an ingester who turns a source's changed passages into claims.
       language: en
   agent:
-    version: 0.1.0
+    version: 0.2.0
     uses:
       - PersonaProfile/evidence-checker
       - PersonaProfile/completeness-checker
       - PersonaProfile/ledger-analyst
+      - PersonaProfile/passage-ingester
       - Skill/task-evidence-check
       - Skill/task-completeness-check
       - Skill/task-ledger-field
+      - Skill/task-ingest-passages
