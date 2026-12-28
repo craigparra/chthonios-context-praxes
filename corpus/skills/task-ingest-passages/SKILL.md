@@ -19,7 +19,7 @@ The material is a brief. It gives the passages, their context, the terms you may
 
 ## Take care with these
 
-- **A rule, a view or a denial is never a plain fact.** "Shops must not sell it" doesn't say that shops sell it. "Prices would rise" doesn't say that prices rise.
+- **A rule, a view or a denial is never a plain fact.** "Shops must not sell it" doesn't say that shops sell it. "Prices would rise" doesn't say that prices rise. A rule's plain "must" has no node: it is a Statement with the field `strength`, as the brief says. Without `strength`, it would read as a fact.
 - **A view always has a holder.** If nobody is named, the holder is the author. If the author isn't named either, that is no reason for a gap: name a new thing "the author of <the title>", as the brief says, and cite the title.
 - **Never drop a part to make the rest fit.** When a part of a claim can't be said, leave the whole claim out and give its passage a gap, with a reason that a person can act on. The passage's other claims can still stand.
 - **Skip a passage only when it states nothing,** such as "See below". Never skip one because it is hard.

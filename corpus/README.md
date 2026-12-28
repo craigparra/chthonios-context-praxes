@@ -13,9 +13,16 @@ source into its corpus, with nobody involved after the upload.
 A check of a corpus splits into one `check-claim` or `check-unit` request for each claim and unit. Each makes three model
 calls. When all have a result, the rule `check-completion` asks for `summarise-check`, whose answer is the check's.
 
-When the summary has a result, the rule asks for `report-corpus`, after every check. That request is a row of its own in
+When the summary has a result, a failed one included, the rule asks for `report-corpus`. That request is a row of its own in
 `open_work`, and its answer is the report. The step waits for eval first. It keeps the report as the document
 `<corpus>.report.json` in the corpus's namespace, in place of the last one, and the next report is compared with it.
+
+| `open_work` shows for a check | Means | Do |
+|---|---|---|
+| `failed` | The check couldn't be planned, and then it has no summary and no report. Or its summary failed, and then it has a report | Mend what `detail` says, and request `check-corpus` again |
+| Finished, with items unchecked because of the `daily limit` | The rest of the items were never judged | Request `check-corpus` again when there are calls left. It judges only what has no current `Verdict`. The same file given to `corpus update` doesn't do this |
+| Finished, and no `report-corpus` row for it | The request for the report was lost | Write the Event `result-<check>-final` again, unchanged |
+| A `report-corpus` row that failed | There is no new report | Call the tool `keep_report` |
 
 The kit tools `corpus_work`, `write_claim`, `write_unit`, `write_statement`, `record_verdict`, `corpus_summary`,
 `keep_report`, `update_work`, `passage_brief` and `finish_update` come with the toolkit. They read the corpus and write
@@ -37,15 +44,28 @@ first. Then:
 3. The check runs, and its report follows.
 
 A passage that failed, such as at the daily limit, has a result too. It becomes a gap with the reason, and holds nothing
-up. Give the same file again to have only the passages that failed asked about again.
+up. While the file is still the current one, give it again to have only the passages that failed asked about again.
 
 `open_work` shows how far an update is:
 
 | It shows | Means | Do |
 |---|---|---|
-| `running`, with fewer `finished` than `total` | Some passages have no result yet. If it stays so, the agent server is stopped or can't write results. The member still has the old version | Start the agent server. It takes an open request for 7 days. After that, run the command again |
-| `running`, with all `finished` | `finish-update` is at work, or its request was lost. It can take 10 minutes | If it stays so, write the Event `result-<request>` again, unchanged |
-| `failed` | The update stopped, and `failure` says at which step | Run the command again with the same file. It goes on from what is stored |
+| `running`, with fewer `finished` than `total` | Some passages have no result yet. If it stays so, the agent server is stopped or can't write results. The member still has the old version | Start the agent server. It takes an open request for 7 days. After that, run the command again with the source's current file |
+| `running`, with all `finished` | `finish-update` is at work, which can take 10 minutes, or nothing is doing it | If it stays so, look for the Event `<request>-final`. If it is there, the agent server hasn't answered it: start the agent server. If it isn't, write the Event `result-<request>` again, unchanged |
+| `failed` | The update stopped. `failure` says at which step, and `detail` why | See below |
+
+**Before you run a failed update again, read its `detail`.** An update gives the member whatever file you give it, so an
+older file puts an older version back.
+
+| `detail` says | Do |
+|---|---|
+| Another request "asks for a newer version", or asks for the same file "again" | Nothing. That request does the work |
+| The member "no longer has" the version that the update was planned from | See which version the member has now. If it is the source's current one, nothing. If not, run the command with the current file |
+| An earlier update "isn't finished, and can't be" | Mend what it says first. Until then no update of this member can start |
+| Anything else, such as a timeout | Run the command with the source's current file |
+
+If the member hadn't taken the new version yet, the new request asks about every changed passage again. If it had, only
+what was left to do is done.
 
 `open_work` doesn't list the passages one by one. The Event `result-<request>` has their names in `items`, and each one's
 result is `result-<item>`.
@@ -86,6 +106,13 @@ Test the rules on a development server that has the praxis. It refuses port 8080
 
 ```sh
 python3 -I corpus/test/check-completion.py --server http://127.0.0.1:18080/iac
+```
+
+Test the routes and the ingester's example against the agent server's and the toolkit's own code. This needs Node 24 and
+both repositories beside this one, each after `npm install`. What isn't there is skipped.
+
+```sh
+node --test corpus/test/siblings.test.mjs
 ```
 
 The scripts that measure the judges are in `chthonios-context-agents-server/measure/`.

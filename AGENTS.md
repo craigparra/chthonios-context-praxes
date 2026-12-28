@@ -13,7 +13,7 @@ routes say, so a praxis is added by installing it, with nothing to build or rest
 
 ## Rules
 
-- **No code in a praxis,** except the tests of its rules. A praxis is YAML and Markdown. Machinery belongs in `chthonios-context-agents-server` (the agent server)
+- **No code in a praxis,** except the tests of its rules, routes and skills. A praxis is YAML and Markdown. Machinery belongs in `chthonios-context-agents-server` (the agent server)
   or `chthonios-context-agents` (the toolkit).
 - **A task skill is `task-<name>`.** It requires exactly one persona, and any craft skills it needs. List them in its
   front matter as `requires:`, which `tools/publish.sh` reads.

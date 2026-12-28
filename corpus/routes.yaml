@@ -1,4 +1,5 @@
 # The corpus praxis's tasks. A route with a description is offered to people. The others are steps of a check or an update.
+# A tool that reads the whole corpus has 5 minutes or more. Without a timeout, a tool has 60 seconds.
 ---
 # Lists what a check of a corpus has to judge, and writes one request for each claim and unit.
 apiVersion: agent.chthonios.org/v1
@@ -17,6 +18,7 @@ spec:
     tool: corpus_work
     args: '{"namespace": "context.refs.0.namespace", "corpus": "context.refs.0.name"}'
     emit: requests
+    timeout: 300
 ---
 # Judges whether one claim says what its passage says, and stores the Verdict. The ref is the source member, with the claim as its part.
 apiVersion: agent.chthonios.org/v1
@@ -34,6 +36,7 @@ spec:
     profile: routine
     emit: record
     record: record_verdict
+    timeout: 300
 ---
 # Judges whether one unit's claims leave anything out, and stores the Verdict. The ref is the source member, with the unit as its part.
 apiVersion: agent.chthonios.org/v1
@@ -51,6 +54,7 @@ spec:
     profile: routine
     emit: record
     record: record_verdict
+    timeout: 300
 ---
 # Summarises a check once every part has a result. The rule check-completion requests it, with refs to the check and then the corpus.
 apiVersion: agent.chthonios.org/v1
@@ -64,6 +68,7 @@ spec:
     tool: corpus_summary
     args: '{"check": "context.refs.0.name", "requests": "context.refs.0.namespace", "namespace": "context.refs.1.namespace"}'
     emit: result
+    timeout: 300
 ---
 # Lists the changed passages of a new version of a source, and writes one request for each. The ref is the source member,
 # with the uploaded file's name as its part. The tool first finishes an earlier update that stopped part way, so it has as
