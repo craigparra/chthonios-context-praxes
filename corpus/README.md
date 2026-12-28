@@ -46,6 +46,7 @@ that one is finished first. Then:
 A passage that failed, such as at the daily limit, has a result too. It becomes a gap with the reason, and holds nothing
 up. The report lists it as "not answered yet: give the file again". While the file is still the current one, give it again
 to have only those passages asked about. That update ends with a check and a report too.
+If the reason says that "the corpus uses no terms", this can't help: ingest the source with the skill `chth-ctx-ingest`.
 
 While an update to a file is under way, giving the file again requests nothing. If that update has stopped, add `--restart`:
 
@@ -71,7 +72,8 @@ older file puts an older version back.
 |---|---|
 | Another request "asks for a newer version", or asks for the same file "again" | Nothing. That request does the work |
 | The member "no longer has" the version that the update was planned from, or that the passages are from | See which version the member has now. If it is the source's current one, nothing. If not, run the command with the current file |
-| An earlier update "isn't finished, and can't be" | Mend what it says first. Until then no update of this member can start |
+| An earlier update "isn't finished, and can't be" | Mend what it says first. If the earlier version or its ledger can't be read, put both files back in the namespace under the names it gives, as they were. Until then no update of this member can start |
+| "Ingest the source again" | Do so, with the skill `chth-ctx-ingest`. Running the command again can't help |
 | Anything else, such as a timeout | Run the command with the source's current file |
 
 If the member hadn't taken the new version yet, the new request asks about every changed passage again. If it had, only

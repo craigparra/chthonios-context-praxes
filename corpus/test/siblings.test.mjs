@@ -85,13 +85,12 @@ test('the agent server reads each route, and its tool takes the arguments', { sk
   }
 });
 
-// The corpus that the skill's example is for, before its source changed. Its last two passages stay. They keep its terms in use, and
-// those of a rule and a view: the first rule or view of a corpus can make finish_update refuse (toolkit 57d85ec).
-const STAYS = { c2: 'The library must have a reading room, and holds 20 maps there.', c3: 'Ann says that the library is small.' };
-const LAST = Object.values(STAYS).join('\n\n');
-const OLD = `# A town library\n\n## Rooms and books\n\nThe library holds 3000 books in the reading room.\n\n${LAST}\n`;
+// The corpus that the skill's example is for, before its source changed. Its last passage stays, and keeps its terms in use.
+// The corpus has no rule and no view yet, so the example brings the first of each, and the first holder.
+const STAYS = 'The library has a reading room, and holds 20 maps there.';
+const OLD = `# A town library\n\n## Rooms and books\n\nThe library holds 3000 books in the reading room.\n\n${STAYS}\n`;
 const PASSAGES = { 'u3-1c2d': 'The library holds 4000 books and must have an atlas.', 'u4-3e4f': 'The new reading room is ugly.', 'u5-5a6b': 'See the plan below.', 'u6-7c8d': 'A second room would cost too much.' };
-const NEW = `# A town library\n\n## Rooms and books\n\n${Object.values(PASSAGES).join('\n\n')}\n\n${LAST}\n`;
+const NEW = `# A town library\n\n## Rooms and books\n\n${Object.values(PASSAGES).join('\n\n')}\n\n${STAYS}\n`;
 const NS = 'library-test';
 const term = (kind, name) => ({ apiVersion: `${kind === 'Concept' ? 'skos' : 'owl'}.chthonios.org/v1`, namespace: NS, kind, name });
 const ESSAY = { apiVersion: 'bibo.chthonios.org/v1', kind: 'Document', namespace: NS, name: 'essay' };
@@ -99,20 +98,13 @@ const LEDGER = 'chthonios-ledger/1';
 const sha = (x) => createHash('sha256').update(x).digest('hex');
 
 const MUST = { apiVersion: 'bcp14.chthonios.org/v1', namespace: 'bcp14', kind: 'Keyword', name: 'MUST' };
-// What its three claims say, each Statement with its claim. The second has a rule, whose strength is a Statement about it.
-// The last is a view, which is a node about what Ann says.
+// What its two claims say, each Statement with its claim.
 const LIBRARY = term('Concept', 'library');
-const VIEW = { apiVersion: 'owl.chthonios.org/v1', namespace: NS, kind: 'Thing', name: 'view-ann-library-small' };
-const ANN = { ...VIEW, name: 'ann' };
-const property = (namespace, name) => ({ apiVersion: 'rdf.chthonios.org/v1', namespace, kind: 'Property', name });
-const STATEMENT = { apiVersion: 'rdfs.chthonios.org/v1', namespace: 'rdf', kind: 'Class', name: 'Statement' };
 const holds = (value) => [LIBRARY, term('DatatypeProperty', 'holds'), { value, datatype: 'xsd:integer' }];
 const HAS = [LIBRARY, term('ObjectProperty', 'has'), term('Concept', 'reading-room')];
-const CLAIMS = [['c1', ...holds('3000')], ['c1', ...HAS], ['c2', ...HAS], ['c2', { apiVersion: 'context.chthonios.org/v1', namespace: NS, kind: 'Statement', name: 's2' }, property('dcterms', 'type'), MUST], ['c2', ...holds('20')],
-  ['c3', VIEW, property('rdf', 'type'), STATEMENT], ['c3', VIEW, property('rdf', 'subject'), LIBRARY], ['c3', VIEW, property('rdf', 'predicate'), property('dcterms', 'type')],
-  ['c3', VIEW, property('rdf', 'object'), term('Concept', 'small')], ['c3', VIEW, property('dcterms', 'creator'), ANN]];
+const CLAIMS = [['c1', ...holds('3000')], ['c1', ...HAS], ['c2', ...HAS], ['c2', ...holds('20')]];
 // The old version's units, as its ledger has them.
-const oldUnits = (splitUnits) => splitUnits(OLD).map(({ text, ...u }) => ({ ...u, ...(u.kind === 'heading' ? { state: 'structure' } : { state: 'claimed', claims: [Object.keys(STAYS).find((c) => STAYS[c] === text) ?? 'c1'] }) }));
+const oldUnits = (splitUnits) => splitUnits(OLD).map(({ text, ...u }) => ({ ...u, ...(u.kind === 'heading' ? { state: 'structure' } : { state: 'claimed', claims: [text === STAYS ? 'c2' : 'c1'] }) }));
 
 // The skill's example answer, with the real unit IDs. The skill's own are made up: a real one ends in a digest of its words.
 async function example() {
@@ -177,20 +169,22 @@ test('a passage that got no answer is asked again, and that update too ends with
   const { readFolder } = await load(`${TOOLKIT}/src/praxis/praxis.js`);
   const { splitUnits } = await load(`${TOOLKIT}/src/ledger/units.js`);
 
-  // The corpus, the context pack's terms that a brief lists, the routes and the ingester's release. The two judges aren't released, so the parts of a check fail.
+  // The corpus, the context pack's terms that a brief lists, the routes and the ingester's release. The two judges
+  // aren't released, so the parts of a check fail.
   const [CORE, CTX, REQUESTS] = ['iac.chthonios.org/v1', 'context.chthonios.org/v1', 'context-requests'];
   const resource = (r, spec, annotations) => ({ apiVersion: r.apiVersion, kind: r.kind, metadata: { namespace: r.namespace, name: r.name, ...(annotations && { annotations }) }, spec });
   const kit = new Map();
   add(kit, 'passage-ingester', 'PersonaProfile', 'PERSONA.md');
   add(kit, 'task-ingest-passages', 'Skill', 'SKILL.md', 'PersonaProfile/passage-ingester');
   const label = (name) => ({ rdfs: { label: { value: name, language: 'en' } } });
-  const terms = [LIBRARY, VIEW, ANN, term('Concept', 'reading-room'), term('Concept', 'small'), term('DatatypeProperty', 'holds'), term('ObjectProperty', 'has'),
+  const terms = [LIBRARY, term('Concept', 'reading-room'), term('DatatypeProperty', 'holds'), term('ObjectProperty', 'has'),
     ...PACK.predicates.map((x) => x.ref), ...PACK.classes, ...PACK.strengths];
   const statements = CLAIMS.map(([claim, subject, predicate, object], i) => resource({ apiVersion: CTX, kind: 'Statement', namespace: NS, name: `s${i}` },
     { subject, predicate, object },
     { 'context.chthonios.org/claim': claim, 'context.chthonios.org/source': `${ESSAY.apiVersion}/${NS}/Document/essay`, 'context.chthonios.org/evidence': 'The library' }));
+  let stops = false; // whether an update stops at its last step, when it asks for its check
   const chthonios = await startFake({
-    revisions: true, verbs: () => [200, {}],
+    revisions: true, verbs: () => [200, {}], refuse: (_method, _path, doc) => stops && doc.spec?.context?.task === 'check-corpus',
     documents: { [`${NS}/essay.md`]: OLD, [`${NS}/essay.md.${sha(OLD).slice(0, 8)}.ledger.json`]:
       JSON.stringify({ format: LEDGER, splitter: 'units/1', source: { name: 'essay.md', sha256: sha(OLD) }, units: oldUnits(splitUnits) }),
       ...Object.fromEntries([...kit].filter(([, v]) => typeof v === 'string').map(([k, v]) => [`context-kit/${k}`, v])) },
@@ -222,39 +216,40 @@ test('a passage that got no answer is asked again, and that update too ends with
 
   const read = (name) => store.get(REQUESTS, 'Event', name);
   // Gives the agent server a request, and returns the result once it and its parts are done.
-  const run = async (name) => {
+  const run = async (name, reason = 'TaskCompleted') => {
     const sent = await server.app.inject({ method: 'POST', url: '/events', payload: await read(name), headers: { authorization: 'Bearer a-token', 'content-type': 'application/json',
       'ce-specversion': '1.0', 'ce-id': name, 'ce-source': 'urn:test', 'ce-type': 'org.chthonios.iac.v1.Event', 'ce-verb': 'create' } });
     assert.equal(sent.statusCode, 202);
     await server.idle();
     const result = await read(`result-${name}`);
-    assert.equal(result?.spec.reason, 'TaskCompleted', `${name}: ${JSON.stringify(result?.spec.context)}`);
+    assert.equal(result?.spec.reason, reason, `${name}: ${JSON.stringify(result?.spec.context)}`);
     return result.spec.context;
   };
   // What the rule does: a request that follows another one, with that one and its refs.
-  const follow = async (of, name, task, labels) => {
+  const follow = async (of, name, task, labels, reason) => {
     const { metadata: { annotations }, spec } = await read(of);
     const { 'iac.chthonios.org/revision': _r, ...kept } = annotations;
     await store.create({ apiVersion: CORE, kind: 'Event', metadata: { namespace: REQUESTS, name, ...(labels && { labels }), annotations: kept },
       spec: { type: 'Normal', reason: 'TaskRequested', time: Date.now(), note: task, context: { task, refs: [{ apiVersion: CORE, kind: 'Event', namespace: REQUESTS, name: of }, ...spec.context.refs] } } });
-    return run(name);
+    return run(name, reason);
   };
-  const gather = async (name, task) => {
+  const gather = async (name, task, reason) => {
     const record = await run(name);
     for (const item of record.items) assert.ok(await read(`result-${item}`), `${item} has no result`);
-    return { record, final: await follow(name, `${name}-final`, task, { 'part-of': name, step: 'final' }) };
+    return { record, final: await follow(name, `${name}-final`, task, { 'part-of': name, step: 'final' }, reason) };
   };
-  // An update from the command to the report.
-  const update = async () => {
-    const { requested, said } = await startUpdate(new Client({ baseUrl: chthonios.baseUrl, headers: {} }), NS, 'essay', Buffer.from(NEW));
+  // An update from the command to the report, or to where it stops.
+  const update = async (source = NEW) => {
+    const { requested, said } = await startUpdate(new Client({ baseUrl: chthonios.baseUrl, headers: {} }), NS, 'essay', Buffer.from(source));
     assert.ok(requested, said);
-    const { record, final } = await gather(requested, 'finish-update');
+    const { record, final } = await gather(requested, 'finish-update', stops ? 'TaskFailed' : undefined);
     const planned = given.findLast(([tool]) => tool === 'update_work')[1];
     const { requests: _q, ...rest } = planned;
     assert.deepEqual(record.output, rest, 'the record has what update_work gave');
+    if (stops) return { requested };
     const check = await gather(final.output.check, 'summarise-check');
     const report = await follow(final.output.check, `request-${randomUUID()}`, 'report-corpus');
-    return { said, plan: record.output.output, parts: record.items, done: final.output, check, report: report.output };
+    return { requested, said, plan: record.output.output, parts: record.items, done: final.output, check, report: report.output };
   };
 
   const first = await update();
@@ -276,4 +271,19 @@ test('a passage that got no answer is asked again, and that update too ends with
   assert.ok(second.check.record.items.length > 0, 'the check has the new claims to judge');
   assert.equal(second.report.kept, 'library-corpus.report.json');
   assert.doesNotMatch(second.report.text, /not answered yet/);
+  // The first rule of this corpus is stored, and its first view: the node and the new graph for its holder both name them.
+  const about = (name) => store.list(CTX, NS, 'Statement').then((all) => all.filter((x) => x.spec.object.name === name).map((x) => [x.spec.subject.kind, x.spec.predicate.name]).sort());
+  assert.deepEqual(await about('MUST'), [['Statement', 'type']]);
+  assert.deepEqual(await about('author-of-a-town-library'), [['Entity', 'creator'], ['Thing', 'creator']]);
+
+  // An update that stops after the member took its version, and the next one, which finishes it. Each only takes a passage
+  // away, so no model is asked. finished must stay in the result: without it, a gap that a person closed can open again.
+  const [shorter, shortest] = [[PASSAGES['u5-5a6b']], [PASSAGES['u5-5a6b'], PASSAGES['u6-7c8d']]].map((gone) => gone.reduce((text, x) => text.replace(`${x}\n\n`, ''), NEW));
+  stops = true;
+  const third = await update(shorter);
+  stops = false;
+  const fourth = await update(shortest);
+  assert.equal((await read(`result-${fourth.requested}`)).spec.context.output.output.finished, third.requested);
+  assert.equal(fourth.report.kept, 'library-corpus.report.json');
+  assert.equal(calls.length, 3);
 });
