@@ -47,10 +47,10 @@ A passage that failed, such as at the daily limit, has a result too. It becomes 
 up. The report lists it as "not answered yet: give the file again". While the file is still the current one, give it again
 to have only those passages asked about. That update ends with a check and a report too.
 
-While an update to a file is under way, giving the file again requests nothing. If that update has stopped, add `--again`:
+While an update to a file is under way, giving the file again requests nothing. If that update has stopped, add `--restart`:
 
 ```sh
-chth-ctx corpus update <namespace> <member> <file> --again
+chth-ctx corpus update <namespace> <member> <file> --restart
 ```
 
 This requests the update anew, and the earlier request no longer stands. Use it when a passage never gets a result. Start the
@@ -60,8 +60,8 @@ agent server first, because without it the new request waits too.
 
 | It shows | Means | Do |
 |---|---|---|
-| `running`, with fewer `finished` than `total` | Some passages have no result yet. If it stays so, the agent server is stopped or can't write results. The member still has the old version | Start the agent server. It takes an open request for 7 days. If a passage still gets no result, or the request is older than that, run the command with the source's current file and `--again` |
-| `running`, with all `finished` | `finish-update` is at work, which can take 10 minutes, or nothing is doing it | If it stays so, look for the Event `<request>-final`. If it is there, the agent server hasn't answered it: start the agent server. If it isn't, write the Event `result-<request>` again, unchanged. Or run the command with the source's current file and `--again` |
+| `running`, with fewer `finished` than `total` | Some passages have no result yet. If it stays so, the agent server is stopped or can't write results. The member still has the old version | Start the agent server. It takes an open request for 7 days. If a passage still gets no result, or the request is older than that, run the command with the source's current file and `--restart` |
+| `running`, with all `finished` | `finish-update` is at work, which can take 10 minutes, or nothing is doing it | If it stays so, look for the Event `<request>-final`. If it is there, the agent server hasn't answered it: start the agent server. If it isn't, write the Event `result-<request>` again, unchanged. Or run the command with the source's current file and `--restart` |
 | `failed` | The update stopped. `failure` says at which step, and `detail` why | See below. `open_work` cuts a `detail` at 500 characters, and the Event `result-<request>` or `result-<request>-final` has all of it |
 
 **Before you run a failed update again, read its `detail`.** An update gives the member whatever file you give it, so an
