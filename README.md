@@ -63,7 +63,8 @@ The Chthonios repositories are pre-release and move together. Changes break thin
 | [`delivery`](delivery/) | Puts the code generated from a flow on its own branch of a git repository. It calls no model | The flow service and a git repository |
 | [`bodies`](bodies/) | Has a model write the code for a step that a flow leaves open. Examples judge several versions, and the best goes on the branch | The flow service, a git repository and the judge's tools |
 
-The flow service isn't public yet, so `delivery` and `bodies` work only inside the project.
+The [flow service](https://github.com/craigparra/chthonios-context-flow-server) has no published image yet. For `delivery` and `bodies`,
+[build it from its source](https://github.com/craigparra/chthonios-context-flow-server#build-and-run).
 
 > **`bodies` runs code that a model wrote,** in the container that holds the agent server's keys. Read
 > [Judge bodies here](https://github.com/craigparra/chthonios-context-agents-server/blob/main/docs/container.md#judge-bodies-here)
