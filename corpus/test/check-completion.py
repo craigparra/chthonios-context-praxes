@@ -64,8 +64,8 @@ def request(check, task="check-corpus"):
                        CTX + "participants": ["tester"]})
 
 
-def record(check, items):
-    event(f"result-{check}", "TaskCompleted", {"items": items}, labels={"request": check})
+def record(check, items, **more):
+    event(f"result-{check}", "TaskCompleted", {"items": items, **more}, labels={"request": check})
 
 
 def item_result(check, item, reason="TaskCompleted"):
@@ -188,6 +188,12 @@ try:
     u4 = fresh()
     request(u4, "update-corpus")
     event(f"result-{u4}", "TaskFailed", {"failure": "prepare"}, labels={"request": u4})
+    # 18. An update that asks again about a passage that got no answer, with the record as the agent server writes it.
+    u5 = fresh()
+    parts5 = [part(u5)]
+    same = {"file": MEMBER["part"], "sha256": "1a2b3c4d" * 8}
+    planned = {"output": {"from": same, "to": same, "passages": 1, "again": True}}
+    request(u5, "update-corpus"); record(u5, parts5, output=planned); item_result(u5, parts5[0])
 
     summaries = wait_for([f"{c}-final" for c in (c1, c2, c3)])
     found = summaries[f"{c1}-final"]
@@ -201,6 +207,20 @@ try:
     problems = matches(found, u1, **UPDATE) if found else ["no request to finish"]
     report(not problems, f"9. an update with a failed part: the request to finish matches the contract {problems or ''}")
     report(bool(updates[f"{u2}-final"]), "10. an update with no parts: the request to finish exists")
+
+    # 18, to its end: finish_update reads the record, and asks for a check, which has a summary and then a report.
+    finish = wait_for([f"{u5}-final"])[f"{u5}-final"]
+    problems = matches(finish, u5, **UPDATE) if finish else ["no request to finish"]
+    kept = (get(f"result-{u5}") or {}).get("spec", {}).get("context", {}).get("output")
+    if kept != planned: problems.append(f"the record's output is {kept}")
+    report(not problems, f"18. an update that asks again: the request to finish matches the contract, and the record keeps again {problems or ''}")
+    c9 = fresh()
+    items9 = [part(c9)]
+    summary_result(u5)
+    request(c9); record(c9, items9); item_result(c9, items9[0])
+    summarised = wait_for([f"{c9}-final"])[f"{c9}-final"]
+    summary_result(c9)
+    report(bool(summarised) and bool(wait_for([report_of(c9)])[report_of(c9)]), "18. the check that it asks for: its summary and its report are requested")
 
     # 5b. The summary's own result must not start another summary. It asks for a report, and a failed one does too.
     summary_result(c1)
@@ -234,7 +254,7 @@ try:
            "1. exactly one summary request for the check")
 
     # 16. Nothing but the follow-ups above: a report's result starts no check, no summary and no other report.
-    expect = set(written) | {f"{c}-final" for c in (c1, c2, c3, u1, u2)} | {report_of(c) for c in (c1, c2)}
+    expect = set(written) | {f"{c}-final" for c in (c1, c2, c3, c9, u1, u2, u5)} | {report_of(c) for c in (c1, c2, c9)}
     others = [n for n in names if n not in expect]
     written.extend(others)
     report(status == 200 and not others, f"16. the rules wrote no other Event {others[:3] or ''}")
@@ -268,7 +288,7 @@ try:
     record(c3, [])
     report(bool(wait_for([f"{c3}-final"])[f"{c3}-final"]), "7. the record written again: the summary is created again")
 finally:
-    for check in [v for k, v in list(globals().items()) if k in ("c1", "c2", "c3", "c4", "c5", "c6", "c8", "u1", "u2", "u3", "u4")]:
+    for check in [v for k, v in list(globals().items()) if k in ("c1", "c2", "c3", "c4", "c5", "c6", "c8", "c9", "u1", "u2", "u3", "u4", "u5")]:
         written.extend([f"{check}-final", report_of(check)])
     # Deletes run four at a time; the Chthonios server refuses some under load, so those are retried one by one.
     def delete(name):

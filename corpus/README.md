@@ -34,8 +34,8 @@ claims out in code, so a model never retells what it judges.
 chth-ctx corpus update <namespace> <member> <file>
 ```
 
-The command uploads the file and requests `update-corpus`. If an earlier update stopped part way, that one is finished
-first. Then:
+The command uploads the file and requests `update-corpus`. If an earlier update stopped after the member took its version,
+that one is finished first. Then:
 
 1. `update-corpus` splits into one `ingest-passages` request for each run of changed passages. Each makes one model call.
    A model that gives an unusable reply is asked once more.
@@ -44,15 +44,25 @@ first. Then:
 3. The check runs, and its report follows.
 
 A passage that failed, such as at the daily limit, has a result too. It becomes a gap with the reason, and holds nothing
-up. While the file is still the current one, give it again to have only the passages that failed asked about again.
+up. The report lists it as "not answered yet: give the file again". While the file is still the current one, give it again
+to have only those passages asked about. That update ends with a check and a report too.
+
+While an update to a file is under way, giving the file again requests nothing. If that update has stopped, add `--again`:
+
+```sh
+chth-ctx corpus update <namespace> <member> <file> --again
+```
+
+This requests the update anew, and the earlier request no longer stands. Use it when a passage never gets a result. Start the
+agent server first, because without it the new request waits too.
 
 `open_work` shows how far an update is:
 
 | It shows | Means | Do |
 |---|---|---|
-| `running`, with fewer `finished` than `total` | Some passages have no result yet. If it stays so, the agent server is stopped or can't write results. The member still has the old version | Start the agent server. It takes an open request for 7 days. After that, run the command again with the source's current file |
-| `running`, with all `finished` | `finish-update` is at work, which can take 10 minutes, or nothing is doing it | If it stays so, look for the Event `<request>-final`. If it is there, the agent server hasn't answered it: start the agent server. If it isn't, write the Event `result-<request>` again, unchanged |
-| `failed` | The update stopped. `failure` says at which step, and `detail` why | See below |
+| `running`, with fewer `finished` than `total` | Some passages have no result yet. If it stays so, the agent server is stopped or can't write results. The member still has the old version | Start the agent server. It takes an open request for 7 days. If a passage still gets no result, or the request is older than that, run the command with the source's current file and `--again` |
+| `running`, with all `finished` | `finish-update` is at work, which can take 10 minutes, or nothing is doing it | If it stays so, look for the Event `<request>-final`. If it is there, the agent server hasn't answered it: start the agent server. If it isn't, write the Event `result-<request>` again, unchanged. Or run the command with the source's current file and `--again` |
+| `failed` | The update stopped. `failure` says at which step, and `detail` why | See below. `open_work` cuts a `detail` at 500 characters, and the Event `result-<request>` or `result-<request>-final` has all of it |
 
 **Before you run a failed update again, read its `detail`.** An update gives the member whatever file you give it, so an
 older file puts an older version back.
@@ -60,7 +70,7 @@ older file puts an older version back.
 | `detail` says | Do |
 |---|---|
 | Another request "asks for a newer version", or asks for the same file "again" | Nothing. That request does the work |
-| The member "no longer has" the version that the update was planned from | See which version the member has now. If it is the source's current one, nothing. If not, run the command with the current file |
+| The member "no longer has" the version that the update was planned from, or that the passages are from | See which version the member has now. If it is the source's current one, nothing. If not, run the command with the current file |
 | An earlier update "isn't finished, and can't be" | Mend what it says first. Until then no update of this member can start |
 | Anything else, such as a timeout | Run the command with the source's current file |
 
@@ -108,8 +118,8 @@ Test the rules on a development server that has the praxis. It refuses port 8080
 python3 -I corpus/test/check-completion.py --server http://127.0.0.1:18080/iac
 ```
 
-Test the routes and the ingester's example against the agent server's and the toolkit's own code. This needs Node 24 and
-both repositories beside this one, each after `npm install`. What isn't there is skipped.
+Test the routes, the ingester's example and an update that asks again, against the agent server's and the toolkit's own code.
+This needs Node 24 and both repositories beside this one, each after `npm install`. Without them the tests are skipped.
 
 ```sh
 node --test corpus/test/siblings.test.mjs
