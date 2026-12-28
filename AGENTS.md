@@ -28,4 +28,4 @@ routes say, so a praxis is added by installing it, with nothing to build or rest
 - **Install with the toolkit:** `chth-ctx praxis install <praxis> [--dry-run]`. It refuses while an item is unreleased.
 - **Craig's own Chthonios on port 8080 is read-only.**
 
-[The toolkit's praxis page](../chthonios-context-agents/docs/praxis.md) explains the `Praxis` kind and the commands.
+[The toolkit's praxis page](https://github.com/craigparra/chthonios-context-agents/blob/main/docs/praxis.md) explains the `Praxis` kind and the commands.

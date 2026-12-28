@@ -20,7 +20,7 @@ with the toolkit. They read the corpus and write claims out in code, so a model 
 each claim and unit, gathers the results at `check-completion`, and hands the summary to a person. `check-item` is
 what happens to one item. Each node says what it takes and gives, and names the route or rule that implements it.
 
-The flow service checks that the two flows hold together. From `chthonios-context-flow-server`:
+The flow service checks that the two flows hold together. Its repository isn't public yet. From `chthonios-context-flow-server`:
 
 ```sh
 .venv/bin/python -I tools/flow_resources.py --file ../chthonios-context-praxes/corpus/flows.yaml > /tmp/corpus-flows.json
