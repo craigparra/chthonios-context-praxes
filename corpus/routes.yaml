@@ -118,7 +118,7 @@ spec:
     emit: result
     timeout: 600
 ---
-# Reports on the corpus after a check. The rule check-completion requests it, with refs to the check and then the corpus.
+# Reports on the corpus after a check, and keeps the report. The tool first waits for eval. The rule check-completion requests it, with refs to the check and then the corpus.
 apiVersion: agent.chthonios.org/v1
 kind: AgentRoute
 metadata:
@@ -127,7 +127,7 @@ spec:
   agent:
     task: report-corpus
     takes: [refs]
-    tool: corpus_report
+    tool: keep_report
     args: '{"namespace": "context.refs.1.namespace"}'
     emit: result
     timeout: 420

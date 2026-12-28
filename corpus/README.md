@@ -14,11 +14,11 @@ A check of a corpus splits into one `check-claim` or `check-unit` request for ea
 calls. When all have a result, the rule `check-completion` asks for `summarise-check`, whose answer is the check's.
 
 When the summary has a result, the rule asks for `report-corpus`, after every check. That request is a row of its own in
-`open_work`, and its answer is the report. The report isn't kept as a document, so the next one isn't compared with it. It
-doesn't wait for eval, so eval's figures in it may be from before the check.
+`open_work`, and its answer is the report. The step waits for eval first. It keeps the report as the document
+`<corpus>.report.json` in the corpus's namespace, in place of the last one, and the next report is compared with it.
 
 The kit tools `corpus_work`, `write_claim`, `write_unit`, `write_statement`, `record_verdict`, `corpus_summary`,
-`corpus_report`, `update_work`, `passage_brief` and `finish_update` come with the toolkit. They read the corpus and write
+`keep_report`, `update_work`, `passage_brief` and `finish_update` come with the toolkit. They read the corpus and write
 claims out in code, so a model never retells what it judges.
 
 ## A new version of a source
@@ -37,7 +37,7 @@ first. Then:
 3. The check runs, and its report follows.
 
 A passage that failed, such as at the daily limit, has a result too. It becomes a gap with the reason, and holds nothing
-up. Giving the same file again doesn't ask about it again.
+up. Give the same file again to have only the passages that failed asked about again.
 
 `open_work` shows how far an update is:
 
